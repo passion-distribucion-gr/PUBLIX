@@ -4105,6 +4105,60 @@ function recordDivsLoaded(sku, dateKey, divSet){
 const uploadHistory = [];   // [{ date, fileName, isInitial, totalRows }]
 const STORAGE_KEY = 'pg-state-v1';
 
+// ============================================================
+// CONEXIÓN A SUPABASE (datos compartidos en la nube)
+// ============================================================
+const SUPABASE_URL = 'https://zjszynghawowkwbfkfsk.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_ucVTgZHtjWaepxsE-V5fmw_7OZAU7sp';
+const SUPA_CLIENTE = 'Publix';
+const SUPA_MODULO = 'creacion';
+const SUPA_TABLE = SUPABASE_URL + '/rest/v1/datos_app';
+let supabaseOnline = false; // se vuelve true si la nube responde bien
+
+// Leer datos desde Supabase. Devuelve el objeto 'datos' o null.
+async function supaLoad() {
+  try {
+    const url = SUPA_TABLE + '?select=datos&cliente=eq.' + encodeURIComponent(SUPA_CLIENTE) + '&modulo=eq.' + encodeURIComponent(SUPA_MODULO);
+    const r = await fetch(url, {
+      headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY },
+    });
+    if (!r.ok) { console.warn('supaLoad HTTP', r.status); return null; }
+    const rows = await r.json();
+    supabaseOnline = true;
+    if (rows && rows.length && rows[0].datos) return rows[0].datos;
+    return null; // la nube está vacía todavía
+  } catch (e) {
+    console.warn('supaLoad falló (seguimos con datos locales):', e);
+    supabaseOnline = false;
+    return null;
+  }
+}
+
+// Guardar datos en Supabase (upsert por cliente+modulo).
+async function supaSave(datosObj) {
+  try {
+    const url = SUPA_TABLE + '?on_conflict=cliente,modulo';
+    const r = await fetch(url, {
+      method: 'POST',
+      headers: {
+        'apikey': SUPABASE_KEY,
+        'Authorization': 'Bearer ' + SUPABASE_KEY,
+        'Content-Type': 'application/json',
+        'Prefer': 'resolution=merge-duplicates',
+      },
+      body: JSON.stringify({ cliente: SUPA_CLIENTE, modulo: SUPA_MODULO, datos: datosObj, actualizado: new Date().toISOString() }),
+    });
+    if (!r.ok) { console.warn('supaSave HTTP', r.status, await r.text()); return false; }
+    supabaseOnline = true;
+    return true;
+  } catch (e) {
+    console.warn('supaSave falló (los datos quedaron guardados localmente):', e);
+    supabaseOnline = false;
+    return false;
+  }
+}
+
+
 // Helpers for serializing rawRows (Date objects need ISO conversion)
 function serializeRawRows(rows) {
   return rows.map(r => {
@@ -4192,7 +4246,19 @@ const appStorage = {
 
 async function loadAppState() {
   try {
-    const raw = await appStorage.get(STORAGE_KEY);
+    // 1) Intentar leer de la NUBE (Supabase). Si hay datos, usarlos.
+    let raw = null;
+    let fromCloud = false;
+    const cloudData = await supaLoad();
+    if (cloudData) {
+      raw = JSON.stringify(cloudData);
+      fromCloud = true;
+      console.log('Datos cargados desde la NUBE (Supabase).');
+    } else {
+      // 2) Si la nube está vacía o no responde, usar lo local.
+      raw = await appStorage.get(STORAGE_KEY);
+      if (raw) console.log('Datos cargados desde el navegador (local).');
+    }
     if (raw) {
       const parsed = JSON.parse(raw);
       Object.assign(userOverrides, parsed.userOverrides || {});
@@ -4235,6 +4301,16 @@ async function loadAppState() {
         _recalcProposed(appState.rawRows);
       }
       console.log('Loaded state from shared storage', { uploads: uploadHistory.length, rawRows: appState.rawRows.length });
+      // MIGRACIÓN PRIMERA VEZ: si los datos vinieron de local (no de la nube)
+      // y la nube está disponible, subirlos para que queden compartidos.
+      if (!fromCloud && supabaseOnline) {
+        const datosNube = {
+          userOverrides, initialIngest, currentIngest, frozenFinals, uploadHistory,
+          confirmedDates: Object.fromEntries(Object.entries(confirmedDates).map(([k,v])=>[k,[...v]])),
+          divsLoadedByDate: Object.fromEntries(Object.entries(divsLoadedByDate).map(([sku,dates])=>[sku, Object.fromEntries(Object.entries(dates).map(([d,set])=>[d,[...set]]))])),
+        };
+        supaSave(datosNube).then(ok => { if (ok) console.log('Datos locales migrados a la nube por primera vez.'); });
+      }
     }
   } catch (err) { console.log('No prior state:', err); }
 }
@@ -4269,6 +4345,16 @@ async function saveAppState() {
       divsLoadedByDate: Object.fromEntries(Object.entries(divsLoadedByDate).map(([sku,dates])=>[sku, Object.fromEntries(Object.entries(dates).map(([d,set])=>[d,[...set]]))])),
     });
     await appStorage.set(STORAGE_KEY, payload);
+    // También subir a la nube (Supabase) — solo la parte de Creación.
+    // Si falla, los datos ya quedaron guardados localmente arriba.
+    const datosNube = {
+      userOverrides, initialIngest, currentIngest, frozenFinals, uploadHistory,
+      confirmedDates: Object.fromEntries(Object.entries(confirmedDates).map(([k,v])=>[k,[...v]])),
+      divsLoadedByDate: Object.fromEntries(Object.entries(divsLoadedByDate).map(([sku,dates])=>[sku, Object.fromEntries(Object.entries(dates).map(([d,set])=>[d,[...set]]))])),
+    };
+    supaSave(datosNube).then(ok => {
+      if (ok && typeof toast === 'function') toast('Guardado en la nube ✓', 'ok');
+    });
   } catch (err) {
     console.error('saveAppState failed:', err);
     toast('Error al guardar los datos. Descarga un respaldo desde Configuración.', 'err');
