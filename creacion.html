@@ -4354,13 +4354,11 @@ async function saveAppState() {
       divsLoadedByDate: Object.fromEntries(Object.entries(divsLoadedByDate).map(([sku,dates])=>[sku, Object.fromEntries(Object.entries(dates).map(([d,set])=>[d,[...set]]))])),
     });
     await appStorage.set(STORAGE_KEY, payload);
-    // También subir a la nube (Supabase) — solo la parte de Creación.
-    // Si falla, los datos ya quedaron guardados localmente arriba.
-    const datosNube = {
-      userOverrides, initialIngest, currentIngest, frozenFinals, uploadHistory,
-      confirmedDates: Object.fromEntries(Object.entries(confirmedDates).map(([k,v])=>[k,[...v]])),
-      divsLoadedByDate: Object.fromEntries(Object.entries(divsLoadedByDate).map(([sku,dates])=>[sku, Object.fromEntries(Object.entries(dates).map(([d,set])=>[d,[...set]]))])),
-    };
+    // También subir a la nube (Supabase) EXACTAMENTE lo mismo que se guarda local,
+    // incluidos los rawRows de iTrade, fileName, cutoffs, etc. Así iTrade NO se pierde
+    // al salir y volver, y Creación (que se alimenta de iTrade) queda consistente para
+    // todos los usuarios. 'payload' ya contiene todo el estado serializado.
+    const datosNube = JSON.parse(payload);
     supaSave(datosNube).then(ok => {
       if (ok && typeof toast === 'function') toast('Guardado en la nube ✓', 'ok');
     });
