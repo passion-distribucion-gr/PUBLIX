@@ -4277,11 +4277,20 @@ async function loadAppState() {
           Object.entries(dates).forEach(([d, arr]) => { divsLoadedByDate[sku][d] = new Set(arr); });
         });
       }
-      // MIGRACIÓN: datos preexistentes en initialIngest se consideran CONFIRMADOS
-      // (decisión del usuario: todo lo que ya existe queda protegido).
+      // MIGRACIÓN (corregida): una fecha preexistente se considera CONFIRMADA
+      // (protegida de que un archivo nuevo le cambie la cantidad) SOLO si de verdad
+      // está completa, es decir, si ya tiene cargadas sus 6 divisiones según
+      // divsLoadedByDate. Las fechas incompletas o parciales quedan LIBRES para que
+      // se puedan crear/completar con nuevas cargas (de lo contrario el módulo de
+      // Creación se salta esas fechas y no crea nada aunque el archivo las traiga).
       Object.entries(initialIngest).forEach(([sku, days]) => {
         Object.keys(days).forEach(dateKey => {
-          if (!parsed.confirmedDates || !(parsed.confirmedDates[sku] && parsed.confirmedDates[sku].includes(dateKey))) {
+          // ¿Ya está marcada confirmada desde antes? respetar.
+          const yaConfirmadaAntes = parsed.confirmedDates && parsed.confirmedDates[sku] && parsed.confirmedDates[sku].includes(dateKey);
+          // ¿Tiene las 6 divisiones completas?
+          const loaded = divsLoadedByDate[sku] && divsLoadedByDate[sku][dateKey];
+          const completa = loaded && ALL_DIVISIONS.every(d => loaded.has(d));
+          if (yaConfirmadaAntes || completa) {
             markConfirmed(sku, dateKey);
           }
         });
