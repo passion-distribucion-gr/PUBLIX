@@ -4074,6 +4074,40 @@ const frozenFinals = {};    // sku -> { 'M/D/YYYY' (dateKey): { pos, price } }
 const uploadHistory = [];   // [{ date, fileName, isInitial, totalRows }]
 const STORAGE_KEY = 'pg-state-v1';
 
+// ============================================================
+// CONEXIÓN A SUPABASE (datos compartidos en la nube)
+// ============================================================
+const SUPABASE_URL = 'https://zjszynghawowkwbfkfsk.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_ucVTgZHtjWaepxsE-V5fmw_7OZAU7sp';
+const SUPA_CLIENTE = 'Publix';
+const SUPA_MODULO = 'creacion'; // mismo registro que el módulo Creación: comparten estado
+const SUPA_TABLE = SUPABASE_URL + '/rest/v1/datos_app';
+let supabaseOnline = false;
+async function supaLoad() {
+  try {
+    const url = SUPA_TABLE + '?select=datos&cliente=eq.' + encodeURIComponent(SUPA_CLIENTE) + '&modulo=eq.' + encodeURIComponent(SUPA_MODULO);
+    const r = await fetch(url, { headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY } });
+    if (!r.ok) { console.warn('supaLoad HTTP', r.status); return null; }
+    const rows = await r.json();
+    supabaseOnline = true;
+    if (rows && rows.length && rows[0].datos) return rows[0].datos;
+    return null;
+  } catch (e) { console.warn('supaLoad falló (seguimos con datos locales):', e); supabaseOnline = false; return null; }
+}
+async function supaSave(datosObj) {
+  try {
+    const url = SUPA_TABLE + '?on_conflict=cliente,modulo';
+    const r = await fetch(url, {
+      method: 'POST',
+      headers: { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'application/json', 'Prefer': 'resolution=merge-duplicates' },
+      body: JSON.stringify({ cliente: SUPA_CLIENTE, modulo: SUPA_MODULO, datos: datosObj, actualizado: new Date().toISOString() }),
+    });
+    if (!r.ok) { console.warn('supaSave HTTP', r.status, await r.text()); return false; }
+    supabaseOnline = true;
+    return true;
+  } catch (e) { console.warn('supaSave falló (los datos quedaron guardados localmente):', e); supabaseOnline = false; return false; }
+}
+
 // Helpers for serializing rawRows (Date objects need ISO conversion)
 function serializeRawRows(rows) {
   return rows.map(r => {
@@ -4161,7 +4195,17 @@ const appStorage = {
 
 async function loadAppState() {
   try {
-    const raw = await appStorage.get(STORAGE_KEY);
+    // 1) Intentar leer de la NUBE (Supabase). Si hay datos, usarlos. Así iTrade y
+    //    Creación ven lo mismo desde cualquier computador.
+    let raw = null;
+    const cloudData = await supaLoad();
+    if (cloudData) {
+      raw = JSON.stringify(cloudData);
+      console.log('Datos cargados desde la NUBE (Supabase).');
+    } else {
+      raw = await appStorage.get(STORAGE_KEY);
+      if (raw) console.log('Datos cargados desde el navegador (local).');
+    }
     if (raw) {
       const parsed = JSON.parse(raw);
       Object.assign(userOverrides, parsed.userOverrides || {});
@@ -4215,6 +4259,28 @@ async function saveAppState() {
       openPOsPending: serializeRawRows(appState.openPOsPending || []),
     });
     await appStorage.set(STORAGE_KEY, payload);
+
+    // También subir a la nube (Supabase). IMPORTANTE: este módulo (iTrade) NO maneja
+    // confirmedDates ni divsLoadedByDate, pero el módulo de Creación SÍ. Para no borrar
+    // esas confirmaciones (que protegen el histórico), las LEEMOS de la nube y las
+    // conservamos tal cual al guardar.
+    (async () => {
+      let confirmadasPrevias = {};
+      let divsPrevias = {};
+      try {
+        const nubeActual = await supaLoad();
+        if (nubeActual) {
+          if (nubeActual.confirmedDates) confirmadasPrevias = nubeActual.confirmedDates;
+          if (nubeActual.divsLoadedByDate) divsPrevias = nubeActual.divsLoadedByDate;
+        }
+      } catch (e) { /* si falla la lectura, seguimos sin tocar lo que no conocemos */ }
+      const datosNube = JSON.parse(payload);
+      // Conservar confirmaciones del módulo Creación (iTrade no las modifica)
+      datosNube.confirmedDates = confirmadasPrevias;
+      datosNube.divsLoadedByDate = divsPrevias;
+      const ok = await supaSave(datosNube);
+      if (ok && typeof toast === 'function') toast('Guardado en la nube ✓', 'ok');
+    })();
   } catch (err) {
     console.error('saveAppState failed:', err);
     toast('Error al guardar los datos. Descarga un respaldo desde Configuración.', 'err');
