@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Team Guillermo Rivera · Inicio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,500;0,9..144,600;1,9..144,400&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script>
+  // Guardia de acceso: si no hay sesión, regresa al login antes de pintar nada.
+  if(!sessionStorage.getItem('publix_user')){
+    window.location.replace('index.html');
+  }
+</script>
+<style>
+  :root{
+    --bg: #FBF9F4;
+    --surface: #FFFFFF;
+    --ink: #17241C;
+    --ink-soft: #4B5A50;
+    --forest: #14532D;
+    --forest-deep: #0C3A20;
+    --moss: #2F6844;
+    --gold: #C99A2E;
+    --gold-soft: #E7CE8C;
+    --rose: #C06B85;
+    --steel: #4F6E8C;
+    --line: #E4DFD3;
+    --font-display: 'Fraunces', serif;
+    --font-body: 'Inter', sans-serif;
+    --font-mono: 'JetBrains Mono', monospace;
+  }
+  *{ box-sizing: border-box; }
+  html,body{ margin:0; padding:0; }
+  body{
+    font-family: var(--font-body);
+    color: var(--ink);
+    background: var(--bg);
+    -webkit-font-smoothing: antialiased;
+    min-height: 100vh;
+  }
+
+  /* ---------- Top bar ---------- */
+  .topbar{
+    display:flex;
+    align-items:center;
+    justify-content: space-between;
+    padding: 18px 40px;
+    background: var(--forest-deep);
+    color: #F3F0E6;
+  }
+  .brand{ display:flex; align-items:center; gap: 10px; }
+  .brand .mark{
+    width: 32px; height: 32px;
+    border-radius: 9px;
+    background: var(--gold-soft);
+    color: var(--forest-deep);
+    display:flex; align-items:center; justify-content:center;
+    font-family: var(--font-display); font-weight: 600; font-size: 15px;
+  }
+  .brand .name{ font-family: var(--font-display); font-weight: 500; font-size: 19px; }
+  .brand .name em{ font-style: italic; font-weight: 300; color: var(--gold-soft); }
+  .user-chip{ display:flex; align-items:center; gap: 14px; font-size: 13px; }
+  .user-chip .avatar{
+    width: 30px; height: 30px; border-radius: 50%;
+    background: var(--gold); color: var(--forest-deep);
+    display:flex; align-items:center; justify-content:center;
+    font-weight: 600; font-family: var(--font-mono); font-size: 13px;
+  }
+  .logout{
+    color: #D9E3DA; text-decoration: none; font-size: 12px;
+    border: 1px solid rgba(243,240,230,0.28); padding: 6px 12px;
+    border-radius: 6px; transition: background .15s ease;
+  }
+  .logout:hover{ background: rgba(243,240,230,0.1); }
+
+  /* ---------- Hero ---------- */
+  .hero{
+    position: relative;
+    padding: 64px 40px 56px;
+    background:
+      radial-gradient(90% 140% at 8% 0%, rgba(125,160,70,0.16) 0%, rgba(125,160,70,0) 55%),
+      var(--bg);
+    border-bottom: 1px solid var(--line);
+    overflow: hidden;
+  }
+  .hero-inner{ max-width: 1080px; margin: 0 auto; position: relative; z-index: 1; }
+  .hero-eyebrow{
+    font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.16em;
+    text-transform: uppercase; color: var(--moss);
+    display:flex; align-items:center; gap: 8px;
+  }
+  .hero-eyebrow::before{
+    content: ''; width: 7px; height: 7px; border-radius: 50%;
+    background: var(--gold); display:inline-block;
+  }
+  .hero h1{
+    font-family: var(--font-display); font-weight: 500;
+    font-size: clamp(30px, 4vw, 42px); margin: 14px 0 10px 0; line-height: 1.1;
+  }
+  .hero h1 em{ font-style: italic; font-weight: 400; color: var(--forest); }
+  .hero p{ color: var(--ink-soft); max-width: 520px; font-size: 15px; line-height: 1.6; margin: 0; }
+
+  /* ---------- Main / client grid ---------- */
+  main{ max-width: 1080px; margin: 0 auto; padding: 48px 40px 80px; }
+  .section-label{
+    font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.14em;
+    text-transform: uppercase; color: var(--ink-soft); margin-bottom: 20px;
+  }
+  .client-grid{
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 20px;
+  }
+  .client-card{
+    position: relative; display: block; text-decoration: none; color: var(--ink);
+    background: var(--surface); border: 1px solid var(--line); border-radius: 16px;
+    padding: 28px 24px 26px; overflow: hidden;
+    transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+    box-shadow: 0 1px 2px rgba(23,36,28,0.04);
+    cursor: pointer;
+  }
+  .client-card::before{
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 4px;
+    background: var(--accent, var(--forest)); transform: scaleX(0);
+    transform-origin: left; transition: transform .25s ease;
+  }
+  .client-card:hover{
+    transform: translateY(-4px); box-shadow: 0 16px 32px rgba(23,36,28,0.10);
+    border-color: var(--accent, var(--forest));
+  }
+  .client-card:hover::before{ transform: scaleX(1); }
+  .client-icon{
+    width: 48px; height: 48px; border-radius: 12px;
+    display:flex; align-items:center; justify-content:center;
+    background: color-mix(in srgb, var(--accent, var(--forest)) 14%, white);
+    color: var(--accent, var(--forest)); margin-bottom: 18px;
+  }
+  .client-icon svg{ width: 26px; height: 26px; }
+  .client-title{ font-family: var(--font-display); font-weight: 500; font-size: 21px; margin-bottom: 6px; }
+  .client-desc{ font-size: 13.5px; color: var(--ink-soft); line-height: 1.55; margin-bottom: 18px; }
+  .client-cta{
+    display:flex; align-items:center; gap: 6px;
+    font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.03em;
+    color: var(--accent, var(--forest)); font-weight: 500;
+  }
+  .client-cta svg{ width: 14px; height: 14px; transition: transform .18s ease; }
+  .client-card:hover .client-cta svg{ transform: translateX(3px); }
+
+  .badge-soon{
+    position:absolute; top: 16px; right: 16px;
+    font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.08em;
+    text-transform: uppercase; color: var(--ink-soft);
+    background: #F1EEE4; border: 1px solid var(--line);
+    padding: 3px 8px; border-radius: 20px;
+  }
+
+  @media (max-width: 640px){
+    .topbar{ padding: 16px 20px; }
+    .hero{ padding: 44px 20px 40px; }
+    main{ padding: 36px 20px 60px; }
+  }
+</style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="brand">
+      <span class="mark">G</span>
+      <span class="name">Team <em>Guillermo Rivera</em></span>
+    </div>
+    <div class="user-chip">
+      <span class="avatar" id="avatarInitial">?</span>
+      <span id="userLabel">—</span>
+      <a href="#" class="logout" id="logoutBtn">Salir</a>
+    </div>
+  </div>
+
+  <div class="hero">
+    <div class="hero-inner">
+      <div class="hero-eyebrow">Inicio</div>
+      <h1 id="greeting">Bienvenido<em>.</em></h1>
+      <p>Elige el cliente con el que vas a trabajar. Dentro de cada uno encontrarás sus propios módulos.</p>
+    </div>
+  </div>
+
+  <main>
+    <div class="section-label">Clientes</div>
+    <div class="client-grid">
+
+      <a class="client-card" style="--accent:#14532D" href="publix-general.html">
+        <div class="client-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V7l8-4v18M19 21V11l-6-4"/><path d="M9 9v.01M9 12v.01M9 15v.01M9 18v.01"/></svg>
+        </div>
+        <div class="client-title">Publix</div>
+        <div class="client-desc">Creación, iTrade, registro de cargas, comparativos y más. Toda tu operación de Publix.</div>
+        <div class="client-cta">Entrar <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 5l7 7-7 7"/></svg></div>
+      </a>
+
+      <a class="client-card" style="--accent:#a0455e" href="fresh-market.html">
+        <div class="badge-soon">En preparación</div>
+        <div class="client-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7Z"/><circle cx="12" cy="9" r="2.5"/></svg>
+        </div>
+        <div class="client-title">Fresh Market</div>
+        <div class="client-desc">Espacio listo para cuando empieces a cargar la operación de Fresh Market.</div>
+        <div class="client-cta">Entrar <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 5l7 7-7 7"/></svg></div>
+      </a>
+
+      <a class="client-card" style="--accent:#4F6E8C" href="topco.html">
+        <div class="badge-soon">En preparación</div>
+        <div class="client-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+        </div>
+        <div class="client-title">Topco</div>
+        <div class="client-desc">Espacio listo para cuando empieces a cargar la operación de Topco.</div>
+        <div class="client-cta">Entrar <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 5l7 7-7 7"/></svg></div>
+      </a>
+
+      <a class="client-card" style="--accent:#C99A2E" href="https://passion-distribucion-gr.github.io/logistica-medellin/">
+        <div class="client-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M1 3h15v13H1zM16 8h4l3 3v5h-7"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
+        </div>
+        <div class="client-title">Logística MED</div>
+        <div class="client-desc">Programación de despachos desde Medellín. Abre la plataforma de logística.</div>
+        <div class="client-cta">Abrir <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M7 7h10v10"/></svg></div>
+      </a>
+
+    </div>
+  </main>
+
+<script>
+  const user = sessionStorage.getItem('publix_user') || '';
+  document.getElementById('userLabel').textContent = user;
+  document.getElementById('avatarInitial').textContent = user ? user[0].toUpperCase() : '?';
+
+  const hour = new Date().getHours();
+  const greetWord = hour < 12 ? 'Buenos días' : (hour < 19 ? 'Buenas tardes' : 'Buenas noches');
+  const displayName = user ? user.charAt(0).toUpperCase() + user.slice(1) : '';
+  document.getElementById('greeting').innerHTML = `${greetWord}${displayName ? ', ' + displayName : ''}<em>.</em>`;
+
+  document.getElementById('logoutBtn').addEventListener('click', function(e){
+    e.preventDefault();
+    sessionStorage.removeItem('publix_user');
+    window.location.href = 'index.html';
+  });
+</script>
+</body>
+</html>

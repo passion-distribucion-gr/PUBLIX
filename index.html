@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Publix · Acceso</title>
+<title>Team Guillermo Rivera · Acceso</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,500;0,9..144,600;1,9..144,400&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -206,7 +206,7 @@
     <section class="brand-panel">
       <div class="petals" id="petals"></div>
       <div class="eyebrow">Passion Growers · Distribución</div>
-      <h1 class="wordmark">Publix<br><em>Operaciones</em></h1>
+      <h1 class="wordmark">Team<br><em>Guillermo Rivera</em></h1>
       <p class="tagline">Centraliza el seguimiento de órdenes, cruza información entre módulos y mantén tu operación de distribución bajo control. Trabaja con tu equipo sin perder el hilo.</p>
 
     </section>
@@ -267,7 +267,7 @@
     const match = USERS.find(u => u.user === user && u.pass === pass);
     if(match){
       sessionStorage.setItem('publix_user', user);
-      window.location.href = 'publix-general.html';
+      window.location.href = 'inicio.html';
     } else {
       errorMsg.classList.add('show');
     }
@@ -275,7 +275,7 @@
 
   // Si ya hay sesión activa, saltar directo al panel
   if(sessionStorage.getItem('publix_user')){
-    window.location.href = 'publix-general.html';
+    window.location.href = 'inicio.html';
   }
 </script>
 </body>
